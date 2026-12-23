@@ -1,0 +1,18 @@
+<resources>
+    <style name="Shiori" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#17121F</item>
+        <item name="android:colorAccent">#FF8FB1</item>
+        <item name="android:statusBarColor">#17121F</item>
+        <item name="android:navigationBarColor">#17121F</item>
+        <item name="android:alertDialogTheme">@style/Shiori.Dialog</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+    <style name="Shiori.Reader">
+        <item name="android:windowBackground">#000000</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+    <style name="Shiori.Dialog" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorBackground">#241C31</item>
+        <item name="android:colorAccent">#FF8FB1</item>
+    </style>
+</resources>

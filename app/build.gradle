@@ -1,0 +1,40 @@
+plugins { id 'com.android.application' }
+
+def keystore = System.getenv('SIGNING_KEYSTORE_FILE')
+
+android {
+    namespace 'app.shiori.reader'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'app.shiori.reader'
+        minSdk 21
+        targetSdk 34
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
+        versionName "0.1.${System.getenv('GITHUB_RUN_NUMBER') ?: '0'}"
+    }
+    signingConfigs {
+        if (keystore) {
+            stable {
+                storeFile file(keystore)
+                storePassword System.getenv('SIGNING_PASSWORD')
+                keyAlias 'shiori'
+                keyPassword System.getenv('SIGNING_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            signingConfig keystore ? signingConfigs.stable : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.zxing:core:3.3.3'
+}
