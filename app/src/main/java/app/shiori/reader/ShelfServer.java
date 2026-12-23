@@ -124,8 +124,10 @@ final class ShelfServer {
             reply(out, "403 Forbidden", page("Wrong PIN", false));
         } else {
             int count = receiver.receive(form);
-            if (count > 0) reply(out, "200 OK", page("Added to the shelf: " + count, false));
-            else reply(out, "400 Bad Request", page("That isn't a web address", false));
+            if (count > 0 && form.containsKey("text")) {
+                reply(out, "200 OK", page("Sent. It's on the TV's clipboard.", false));
+            } else if (count > 0) reply(out, "200 OK", page("Added to the shelf: " + count, false));
+            else reply(out, "400 Bad Request", page("Nothing usable was sent", false));
         }
     }
 
@@ -205,9 +207,9 @@ final class ShelfServer {
                 : "";
         return "<!doctype html><meta charset=utf-8>"
                 + "<meta name=viewport content='width=device-width,initial-scale=1'><title>Shiori</title>"
-                + "<style>body{background:#17121F;color:#F5EEFA;font-family:sans-serif;max-width:28em;"
+                + "<style>textarea{box-sizing:border-box;width:100%;padding:.8em;border-radius:8px;border:1px solid #3B3049;background:#241C31;color:#F5EEFA}body{background:#17121F;color:#F5EEFA;font-family:sans-serif;max-width:28em;"
                 + "margin:auto;padding:1.5em}h1{color:#FF8FB1}input,button{box-sizing:border-box;width:100%;"
-                + "font-size:1em;padding:.8em;margin:.3em 0;border-radius:8px;border:1px solid #3B3049;"
+                + "font-size:1em;padding:.8em;font-family:inherit;margin:.3em 0;border-radius:8px;border:1px solid #3B3049;display:block;"
                 + "background:#241C31;color:#F5EEFA}button{background:#FF8FB1;color:#17121F}a{color:#FF8FB1}</style>"
                 + "<h1>栞 Shiori</h1><p>" + message + "</p>" + app
                 + "<form method=post action=/>"
@@ -216,7 +218,13 @@ final class ShelfServer {
                 + "<input name=url placeholder='Web address' required>"
                 + "<input name=title placeholder='Title (optional)'>"
                 + "<input name=cover placeholder='Cover image address (optional)'>"
-                + "<button>Add to TV</button></form>";
+                + "<button>Add to TV</button></form>"
+                + "<h2>Send text to the TV</h2><form method=post action=/>"
+                + "<input name=pin placeholder='PIN shown on the TV' inputmode=numeric required"
+                + (trusted ? " value=" + pin : "") + ">"
+                + "<textarea name=text rows=5 placeholder='Paste a token or other text' required "
+                + "autocapitalize=off autocomplete=off spellcheck=false></textarea>"
+                + "<button>Copy to TV clipboard</button></form>";
     }
 
     private static void reply(OutputStream out, String status, String html) throws IOException {

@@ -1,6 +1,10 @@
 package app.shiori.reader;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.os.Build;
+import android.os.PersistableBundle;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -106,6 +110,14 @@ public class ReceiveActivity extends Activity {
     /** Runs on the server thread. */
     private int receive(Map<String, String> form) {
         List<Library.Entry> incoming = new ArrayList<>();
+        String text = form.get("text");
+        if (text != null) {
+            // Tokens copied from chat apps often pick up stray spaces or line breaks.
+            String trimmed = text.trim();
+            if (trimmed.isEmpty()) return 0;
+            runOnUiThread(() -> copy(trimmed));
+            return 1;
+        }
         String shelf = form.get("shelf");
         try {
             if (shelf == null) {
@@ -127,6 +139,19 @@ public class ReceiveActivity extends Activity {
             status.setText("Received " + incoming.size() + ". Press Back to see your shelf.");
         });
         return incoming.size();
+    }
+
+    private void copy(String text) {
+        ClipData clip = ClipData.newPlainText("From your phone", text);
+        if (Build.VERSION.SDK_INT >= 24) {
+            // Keeps a token out of clipboard previews on newer Android.
+            PersistableBundle extras = new PersistableBundle();
+            extras.putBoolean("android.content.extra.IS_SENSITIVE", true);
+            clip.getDescription().setExtras(extras);
+        }
+        ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(clip);
+        status.setText("Text copied (" + text.length() + " characters). Open the game, tap the "
+                + "text box, then choose Paste in the menu.");
     }
 
     private void add(List<Library.Entry> list, String url, String title, String cover) {

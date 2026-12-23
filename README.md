@@ -27,6 +27,13 @@ Without scanning, use **Send to TV** in Shiori and type the address and PIN.
 This sends addresses, titles and cover links. It does not send saves or screenshot covers.
 The TV only listens while that screen is open. The connection is not encrypted.
 
+## Pasting a token on the TV
+1. On the TV choose **Connect phone** and scan the code.
+2. Paste the text under **Send text to the TV**.
+3. Open the game, click its text box, open the menu and choose **Paste into text box**.
+
+The text crosses your network unencrypted.
+
 ## Saves
 Saves stay in the app's WebView storage. Uninstalling or clearing the app's data deletes them.
 Removing a shelf entry does not.

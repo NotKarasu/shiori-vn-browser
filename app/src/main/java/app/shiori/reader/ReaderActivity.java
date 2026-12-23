@@ -3,6 +3,8 @@ package app.shiori.reader;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.UiModeManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -18,18 +20,24 @@ import android.view.MotionEvent;
 import android.view.PixelCopy;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.JsPromptResult;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
+import org.json.JSONObject;
+
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -149,6 +157,13 @@ public class ReaderActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onJsPrompt(WebView view, String url, String message, String value,
+                    JsPromptResult result) {
+                prompt(message, value, result);
+                return true;
+            }
+
             @Override
             public void onShowCustomView(View view, CustomViewCallback callback) {
                 fullscreenView = view;
@@ -383,6 +398,11 @@ public class ReaderActivity extends Activity {
         List<Runnable> actions = new ArrayList<>();
         items.add("Resume");
         actions.add(() -> { });
+        if (!clipboard().isEmpty()) {
+            items.add("Paste into text box");
+            // After the dialog closes, so the page has focus again.
+            actions.add(() -> handler.postDelayed(this::paste, 200));
+        }
         items.add("Reload page");
         actions.add(web::reload);
         if (Build.VERSION.SDK_INT >= 26) {
@@ -413,6 +433,50 @@ public class ReaderActivity extends Activity {
                 .setItems(items.toArray(new String[0]), (d, which) -> actions.get(which).run())
                 .setOnDismissListener(d -> immersive())
                 .show();
+    }
+
+    private String clipboard() {
+        ClipboardManager manager = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        ClipData clip = manager.getPrimaryClip();
+        if (clip == null || clip.getItemCount() == 0) return "";
+        CharSequence text = clip.getItemAt(0).coerceToText(this);
+        return text == null ? "" : text.toString();
+    }
+
+    private void paste() {
+        try (InputStream in = getAssets().open("paste.js")) {
+            String script = new String(SaveStore.readAll(in, 1 << 16), StandardCharsets.UTF_8);
+            // The text is quoted as a string literal, so it can't run as code.
+            String literal = JSONObject.quote(clipboard())
+                    .replace("\u2028", "\\u2028").replace("\u2029", "\\u2029");
+            web.evaluateJavascript(script.replace("(TEXT)", "(" + literal + ")"), result -> {
+                if (!"true".equals(result)) {
+                    Toast.makeText(this, "Click the text box first, then choose Paste",
+                            Toast.LENGTH_LONG).show();
+                }
+            });
+        } catch (IOException broken) {
+            throw new IllegalStateException(broken);
+        }
+    }
+
+    /** Some pages ask for a token with a browser popup, which the menu can't reach. */
+    private void prompt(String message, String value, JsPromptResult result) {
+        EditText field = new EditText(this);
+        field.setSingleLine();
+        field.setText(value);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setMessage(message)
+                .setView(field)
+                .setPositiveButton("OK", (d, w) -> result.confirm(field.getText().toString()))
+                .setNegativeButton("Cancel", (d, w) -> result.cancel())
+                .setNeutralButton("Paste", null)
+                .setOnCancelListener(d -> result.cancel())
+                .setOnDismissListener(d -> immersive())
+                .show();
+        // Set after showing, so pasting doesn't close the dialog.
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL)
+                .setOnClickListener(v -> field.setText(clipboard()));
     }
 
     private void captureCover() {
